@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>User Manager</title>
+
+<style>
+
+body{
+font-family: Arial;
+margin:40px;
+background:#f5f5f5;
+}
+
+h2{
+margin-top:30px;
+}
+
+form{
+background:white;
+padding:20px;
+border-radius:8px;
+width:300px;
+box-shadow:0 0 5px rgba(0,0,0,0.1);
+}
+
+input{
+width:100%;
+padding:8px;
+margin-bottom:10px;
+}
+
+button{
+padding:6px 12px;
+cursor:pointer;
+}
+
+table{
+margin-top:20px;
+width:100%;
+border-collapse: collapse;
+background:white;
+}
+
+th,td{
+padding:10px;
+border:1px solid #ddd;
+text-align:left;
+}
+
+img{
+border-radius:6px;
+}
+
+.actions button{
+margin-right:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Tambah User</h2>
+
+<form id="userForm">
+
+<input type="text" id="name" placeholder="Nama" required>
+
+<input type="email" id="email" placeholder="Email" required>
+
+<input type="file" id="photo" required>
+
+<button type="submit">Simpan</button>
+
+</form>
+
+
+<h2>Daftar User</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Nama</th>
+<th>Email</th>
+<th>Foto</th>
+<th>Aksi</th>
+</tr>
+</thead>
+
+<tbody id="userTable"></tbody>
+
+</table>
+
+
+
+<script>
+
+const API = "http://192.168.1.105:8080"
+
+async function loadUsers(){
+
+const res = await fetch(API + "/users")
+const users = await res.json()
+
+const table = document.getElementById("userTable")
+table.innerHTML = ""
+
+users.forEach(user => {
+
+table.innerHTML += `
+<tr>
+
+<td>${user.name}</td>
+
+<td>${user.email}</td>
+
+<td>
+<img src="${user.photo}" width="80">
+</td>
+
+<td class="actions">
+
+<button onclick="editUser(${user.id},'${user.name}','${user.email}')">
+Edit
+</button>
+
+<button onclick="deleteUser(${user.id})">
+Delete
+</button>
+
+</td>
+
+</tr>
+`
+
+})
+
+}
+
+
+
+document.getElementById("userForm").addEventListener("submit",async function(e){
+
+e.preventDefault()
+
+const formData = new FormData()
+
+formData.append("name",document.getElementById("name").value)
+formData.append("email",document.getElementById("email").value)
+formData.append("photo",document.getElementById("photo").files[0])
+
+await fetch(API + "/users",{
+method:"POST",
+body:formData
+})
+
+document.getElementById("userForm").reset()
+
+loadUsers()
+
+})
+
+
+
+async function editUser(id,name,email){
+
+const newName = prompt("Edit nama",name)
+const newEmail = prompt("Edit email",email)
+
+if(!newName || !newEmail) return
+
+await fetch(API + "/users/" + id,{
+method:"PUT",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+name:newName,
+email:newEmail
+})
+})
+
+loadUsers()
+
+}
+
+
+
+async function deleteUser(id){
+
+if(!confirm("Hapus user ini?")) return
+
+await fetch(API + "/users/" + id,{
+method:"DELETE"
+})
+
+loadUsers()
+
+}
+
+
+
+loadUsers()
+
+</script>
+
+</body>
+</html>
